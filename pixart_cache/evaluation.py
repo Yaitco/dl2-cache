@@ -21,7 +21,8 @@ def write_image(writer, prompt_id, image):
 
 
 def evaluate_drawbench(
-    dataset, cache=None, compute_steps=None, output_path="submission.csv", *, model, drawbench
+    dataset, cache=None, compute_steps=None, output_path="submission.csv", *, model, drawbench,
+    generate=None,
 ):
     prompt_ids = {(prompt, seed): i for i, (prompt, seed, _) in enumerate(drawbench["rows"])}
     if compute_steps is not None:
@@ -40,7 +41,10 @@ def evaluate_drawbench(
             prompt_id = prompt_ids[prompt, seed]
             reference, _ = drawbench["references"][seed]
             inputs = make_inputs(row, model=model, drawbench=drawbench)
-            image, flops = model.generate(inputs, cache=cache, compute_steps=compute_steps)
+            if generate is None:
+                image, flops = model.generate(inputs, cache=cache, compute_steps=compute_steps)
+            else:
+                image, flops, _ = generate(model, inputs)
 
             diff = np.subtract(image, reference.numpy(), dtype=np.float32)
             errors.append(np.mean((diff / 255) ** 2))
