@@ -64,7 +64,7 @@ def fit_weights(gram, full_steps, ridge=1e-6, rollout=False):
 
 
 class L2P(BaseCachingHelper):
-    def __init__(self, model, weights, *, prefix_cache=None):
+    def __init__(self, model, weights, prefix_cache=None):
         super().__init__(model)
         self.weights = weights.to(device=model.device)
         self.prefix_cache = prefix_cache
@@ -86,7 +86,6 @@ class L2P(BaseCachingHelper):
             self.recalculate = self.timestep in self.compute_steps
             
             if self.recalculate and self.prefix_cache is not None:
-                # Only identical full-step prefixes produce the same latent for this row.
                 key = tuple(sorted(t for t in self.compute_steps if t <= self.timestep))
                 if key not in self.prefix_cache:
                     self.prefix_cache[key] = forward(*args, **kwargs)[0]

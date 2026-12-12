@@ -62,7 +62,7 @@ def get_schedule(logits, k=9):
     return inds.tolist()
 
 @torch.inference_mode()
-def score(model, row, drawbench, gram, full_steps, ridge=1e-6, *, prefix_cache=None):
+def score(model, row, drawbench, gram, full_steps, ridge=1e-6, prefix_cache=None):
     weights = fit_weights(gram, full_steps, ridge, rollout=True)
     l2p = L2P(model, weights, prefix_cache=prefix_cache)
 
