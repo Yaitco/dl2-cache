@@ -62,9 +62,9 @@ def get_schedule(logits, k=9):
     return inds.tolist()
 
 @torch.inference_mode()
-def score(model, row, drawbench, gram, full_steps, ridge=1e-6):
+def score(model, row, drawbench, gram, full_steps, ridge=1e-6, *, prefix_cache=None):
     weights = fit_weights(gram, full_steps, ridge, rollout=True)
-    l2p = L2P(model, weights)
+    l2p = L2P(model, weights, prefix_cache=prefix_cache)
 
     _, seed, _ = row
     reference, _ = drawbench["references"][seed]
@@ -97,13 +97,17 @@ def train_policy(
     optimizer = torch.optim.Adam(params, lr=lr)
 
     history = []
+    mse_cache = {}
     for row in tqdm(rows):
         logits = policy()
         schedules, log_probs = sample_schedules(logits, k, num_samples)
-        scores = [
-            score(model, row, drawbench, gram, full_steps)
-            for full_steps in schedules 
-        ]
+        prefix_cache = {}
+        scores = []
+        for steps in schedules.tolist():
+            key = (row[0], row[1], tuple(steps))
+            if key not in mse_cache:
+                mse_cache[key] = score(model, row, drawbench, gram, steps, prefix_cache=prefix_cache)
+            scores.append(mse_cache[key])
         loss = policy_loss(log_probs, scores, entropy_coef)
         optimizer.zero_grad()
         loss.backward()
